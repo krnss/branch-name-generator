@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "prebuild": "node src/scripts/update-version.js",
-    "build": "vite build",
+    "build": "node src/scripts/build.js",
     "postbuild": "node src/scripts/copy-popup.js",
-    "dev": "vite build --watch"
+    "dev": "node src/scripts/build.js --watch",
+    "version:patch": "node src/scripts/update-version.js"
   },
   "devDependencies": {
     "vite": "^5.0.0"

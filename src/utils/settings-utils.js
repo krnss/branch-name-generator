@@ -1,45 +1,91 @@
+export const SETTINGS_KEY = "branchNameGeneratorSettings";
+
+export const DEFAULT_TYPE_PREFIXES = [
+  { type: "user story", prefix: "story" },
+  { type: "suggestion", prefix: "suggestion" },
+  { type: "hotfix", prefix: "hotfix" },
+  { type: "feature", prefix: "feat" },
+  { type: "product", prefix: "item" },
+  { type: "issue", prefix: "issue" },
+  { type: "epic", prefix: "epic" },
+  { type: "task", prefix: "task" },
+  { type: "bug", prefix: "fix" },
+];
+
 export const DEFAULT_SETTINGS = {
   enabled: true,
-  branchNameStructure: '${prefix}/TP-${id}-${slug}',
+  branchNameStructure: "${prefix}/TP-${id}-${slug}",
+  commitMessageStructure: "${prefix}: ${title}\n\n${action}: #${id}",
+  typePrefixes: DEFAULT_TYPE_PREFIXES,
+  defaultPrefix: "misc",
   repositories: [
-    { name: 'timepoint-etimeplus', targetRef: 'develop' }
+    { name: "timepoint-etimeplus", targetRef: "develop" },
   ],
-  lastUsedRepo: 'timepoint-etimeplus'
+  lastUsedRepo: "timepoint-etimeplus",
 };
 
-const SETTINGS_KEY = 'branchNameGeneratorSettings';
+export function normalizeSettings(stored) {
+  const source = stored && typeof stored === "object" ? stored : {};
+  const merged = { ...DEFAULT_SETTINGS, ...source };
+
+  merged.typePrefixes = Array.isArray(source.typePrefixes)
+    ? source.typePrefixes.map((entry) => ({
+        type: String(entry?.type || "").trim().toLowerCase(),
+        prefix: String(entry?.prefix || "").trim(),
+      }))
+    : DEFAULT_TYPE_PREFIXES.map((entry) => ({ ...entry }));
+
+  merged.repositories = Array.isArray(source.repositories)
+    ? source.repositories.map((repo) => ({
+        name: repo?.name || "",
+        targetRef: repo?.targetRef || "develop",
+      }))
+    : DEFAULT_SETTINGS.repositories.map((repo) => ({ ...repo }));
+
+  if (typeof merged.branchNameStructure !== "string" || !merged.branchNameStructure.trim()) {
+    merged.branchNameStructure = DEFAULT_SETTINGS.branchNameStructure;
+  }
+  if (typeof merged.commitMessageStructure !== "string") {
+    merged.commitMessageStructure = DEFAULT_SETTINGS.commitMessageStructure;
+  }
+  if (typeof merged.defaultPrefix !== "string" || !merged.defaultPrefix.trim()) {
+    merged.defaultPrefix = DEFAULT_SETTINGS.defaultPrefix;
+  }
+
+  return merged;
+}
 
 export async function getSettings() {
   try {
-    // Try chrome.storage.local first (for extension context)
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
       const result = await chrome.storage.local.get(SETTINGS_KEY);
       if (result[SETTINGS_KEY]) {
-        return { ...DEFAULT_SETTINGS, ...result[SETTINGS_KEY] };
+        return normalizeSettings(result[SETTINGS_KEY]);
       }
-    } else {
-      // Fallback to localStorage (for popup context)
+    } else if (typeof localStorage !== "undefined") {
       const stored = localStorage.getItem(SETTINGS_KEY);
       if (stored) {
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
+        return normalizeSettings(JSON.parse(stored));
       }
     }
   } catch (error) {
-    console.warn('Failed to load settings:', error);
+    console.warn("Failed to load settings:", error);
   }
-  return { ...DEFAULT_SETTINGS };
+  return normalizeSettings(null);
 }
 
 export async function saveSettings(settings) {
   try {
-    // Save to both chrome.storage.local and localStorage for compatibility
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      await chrome.storage.local.set({ [SETTINGS_KEY]: settings });
+    const normalized = normalizeSettings(settings);
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+      await chrome.storage.local.set({ [SETTINGS_KEY]: normalized });
     }
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(normalized));
+    }
     return true;
   } catch (error) {
-    console.error('Failed to save settings:', error);
+    console.error("Failed to save settings:", error);
     return false;
   }
 }
@@ -52,10 +98,5 @@ export async function updateSetting(key, value) {
 
 export async function isEnabled() {
   const settings = await getSettings();
-  return settings.enabled;
-}
-
-export async function getBranchNameStructure() {
-  const settings = await getSettings();
-  return settings.branchNameStructure;
+  return settings.enabled !== false;
 }

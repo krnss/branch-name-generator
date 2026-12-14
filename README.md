@@ -41,7 +41,6 @@ cd branch-name-generator
 npm install
 
 3. 🛠 Build the Extension
-This will also automatically increment the version in manifest.json.
 
 npm run build
 The built extension will be available in the dist/ folder.
@@ -75,10 +74,12 @@ Click "Generate Branch Name"
 ⚙️ **Access Settings**
 - Click the extension icon (🧩) in Chrome's toolbar to open the settings popup
 - Toggle the generator on/off
-- Customize your branch name structure using variables:
+- Customize your branch name and commit message using variables:
   - `${prefix}` - Task type (feat, fix, task, etc.)
   - `${id}` - Task ID number
   - `${slug}` - URL-friendly task title
+  - `${title}` - Commit subject text
+  - `${action}` - Fixes for bugs, otherwise Implements
 - See real-time preview of your custom format
 
 🧠 How It Works
@@ -101,8 +102,8 @@ Chrome Extensions API
 
 ✨ Vanilla JS and DOM APIs — no frameworks
 
-## 📈 Auto Versioning
-Each time you run npm run build, the version in manifest.json is incremented automatically by a prebuild script.
+## 📈 Versioning
+`npm run version:patch` increments the patch version in `manifest.json`. `npm run build` and `npm run dev` leave the version unchanged.
 
 ## 🖤 Author
 Made with love for clean branches and less typing

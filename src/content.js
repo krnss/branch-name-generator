@@ -1,14 +1,16 @@
-import { injectMain, injectGenerateButton } from "./ui-controls.js";
+import { injectMain, injectGenerateButton, removeGeneratorUi } from "./ui-controls.js";
 import { loadBranchName } from "./utils/storage-utils.js";
 import { setupObserver } from "./utils/observer.js";
-import { isEnabled } from "./utils/settings-utils.js";
+import { isEnabled, SETTINGS_KEY } from "./utils/settings-utils.js";
 
-export function runWhenLoaded(retries = 0) {
-  // Check if the generator is enabled
-  if (!isEnabled()) return;
+export async function runWhenLoaded(retries = 0) {
+  if (!(await isEnabled())) {
+    removeGeneratorUi();
+    return;
+  }
 
   const titleInput = document.querySelector('input[aria-label="Title field"]');
-  const typeLink = document.querySelector('.work-item-form-header a');
+  const typeLink = document.querySelector(".work-item-form-header a");
 
   if (titleInput && typeLink) {
     const idMatch = typeLink.textContent.match(/(\d+)/);
@@ -26,5 +28,17 @@ export function runWhenLoaded(retries = 0) {
   }
 }
 
+function watchSettings() {
+  const storage = globalThis.chrome?.storage?.onChanged;
+  if (!storage) return;
+
+  storage.addListener((changes, area) => {
+    if (area === "local" && changes[SETTINGS_KEY]) {
+      runWhenLoaded(0);
+    }
+  });
+}
+
 setupObserver();
+watchSettings();
 runWhenLoaded();

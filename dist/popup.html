@@ -6,12 +6,14 @@
     <title>Branch Name Generator Settings</title>
     <style>
         body {
-            width: 400px;
-            min-height: 500px;
+            width: 420px;
+            max-height: 560px;
             margin: 0;
             padding: 20px;
+            overflow-y: auto;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: #f8f9fa;
+            box-sizing: border-box;
         }
         
         .container {
@@ -79,7 +81,8 @@
             transform: translateX(26px);
         }
         
-        .structure-input {
+        .structure-input,
+        .commit-input {
             width: 100%;
             padding: 10px;
             border: 1px solid #ddd;
@@ -87,6 +90,12 @@
             font-family: monospace;
             font-size: 14px;
             box-sizing: border-box;
+        }
+
+        .commit-input {
+            min-height: 88px;
+            resize: vertical;
+            white-space: pre-wrap;
         }
         
         .help-text {
@@ -122,7 +131,9 @@
             font-family: monospace;
             font-size: 13px;
             color: #333;
-            word-break: break-all;
+            word-break: break-word;
+            white-space: pre-wrap;
+            margin: 0;
         }
         
         .button-group {
@@ -220,7 +231,6 @@
         .repo-item {
             display: flex;
             align-items: center;
-            justify-content: space-between;
             gap: 8px;
             padding: 8px 10px;
             background: white;
@@ -231,6 +241,20 @@
 
         .repo-item:last-child {
             margin-bottom: 0;
+        }
+
+        .repo-item input {
+            min-width: 0;
+            padding: 6px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            box-sizing: border-box;
+        }
+
+        .type-default-label {
+            margin-top: 12px;
         }
 
         .repo-item-name {
@@ -297,6 +321,37 @@
         </div>
 
         <div class="setting-group">
+            <label class="setting-label">Commit message</label>
+            <textarea class="commit-input" id="commitInput" spellcheck="false"></textarea>
+            <div class="help-text">
+                Variables: <span class="code">${prefix}</span>, <span class="code">${id}</span>, <span class="code">${title}</span>, <span class="code">${slug}</span>, <span class="code">${action}</span><br>
+                <span class="code">${action}</span> is Fixes when the prefix is fix, otherwise Implements.
+            </div>
+            <div class="preview-section">
+                <div class="preview-label">Preview:</div>
+                <pre class="preview-text" id="commitPreview"></pre>
+            </div>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label">Work item types</label>
+            <div class="help-text">
+                The work item type from Azure DevOps is matched to a branch prefix.
+                User Story, Issue and Hotfix can have their own prefix.
+            </div>
+            <div class="repo-form">
+                <input type="text" class="repo-name-input" id="typeNameInput"
+                       placeholder="user story" aria-label="Work item type">
+                <input type="text" class="repo-target-input" id="typePrefixInput"
+                       placeholder="story" aria-label="Branch prefix">
+                <button type="button" class="btn btn-primary" id="addTypeBtn">Add</button>
+            </div>
+            <ul class="repo-list" id="typeList"></ul>
+            <label class="setting-label type-default-label" for="defaultPrefixInput">Unknown type prefix</label>
+            <input type="text" class="structure-input" id="defaultPrefixInput" placeholder="misc">
+        </div>
+
+        <div class="setting-group">
             <label class="setting-label">Repositories</label>
             <div class="help-text">
                 These git repos appear in the Create PR dropdown on work items.
@@ -320,6 +375,6 @@
         <div class="status" id="status"></div>
     </div>
 
-    <script type="module" src="popup.js"></script>
+    <script src="popup.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import { extractTaskInfoFromDOM } from "./utils/dom-utils.js";
-import { createBranchName, createDefaultCommitMessage } from "./utils/format-utils.js";
+import { checkoutCommand, createBranchName, createDefaultCommitMessage, toGitRef } from "./utils/format-utils.js";
 import { loadBranchName, storeBranchName } from "./utils/storage-utils.js";
 import { getSettings, updateSetting } from "./utils/settings-utils.js";
 
@@ -22,7 +22,9 @@ function getAzureDevOpsProjectBase() {
 function buildPullRequestUrl(repoName, sourceRef, targetRef) {
   const base = getAzureDevOpsProjectBase();
   if (!base) return null;
-  return `${base}/_git/${encodeURIComponent(repoName)}/pullrequestcreate?sourceRef=${encodeURIComponent(sourceRef)}&targetRef=${encodeURIComponent(targetRef)}`;
+  const source = encodeURIComponent(toGitRef(sourceRef));
+  const target = encodeURIComponent(toGitRef(targetRef));
+  return `${base}/_git/${encodeURIComponent(repoName)}/pullrequestcreate?sourceRef=${source}&targetRef=${target}`;
 }
 
 function resolveRepository(settings, repoName) {
@@ -38,6 +40,12 @@ function formatRepoLabel(repo) {
 function removePrOverlays() {
   document.getElementById("pull-request-dropdown-menu")?.remove();
   document.getElementById("pull-request-repo-tooltip")?.remove();
+}
+
+export function removeGeneratorUi() {
+  document.getElementById("branch-name-inline")?.remove();
+  document.getElementById("branch-name-generate")?.remove();
+  removePrOverlays();
 }
 
 async function openPullRequest(info, repo) {
@@ -95,8 +103,8 @@ export function createCommitCopyButton(info) {
   btn.style.cssText = "margin-left: 10px; padding: 0px 6px; font-size: 12px;";
   btn.innerText = "Copy Commit Msg";
 
-  btn.onclick = () => {
-    const commitMsg = createDefaultCommitMessage(info);
+  btn.onclick = async () => {
+    const commitMsg = await createDefaultCommitMessage(info);
     navigator.clipboard.writeText(commitMsg).then(() => {
       const originalText = btn.innerText;
       btn.innerText = "✓";
@@ -152,7 +160,9 @@ function createPullRequestButton(info) {
     background: #323130;
     border: none;
     pointer-events: none;
-    white-space: nowrap;
+    white-space: pre-line;
+    max-width: 260px;
+    line-height: 1.4;
   `;
 
   const setEnabled = (enabled) => {
@@ -257,8 +267,9 @@ function createPullRequestButton(info) {
     const settings = await getSettings();
     const repo = resolveRepository(settings, settings.lastUsedRepo);
     const label = repo ? formatRepoLabel(repo) : "";
-    createBtn.setAttribute("aria-label", label ? `Create PR to ${label}` : "Create PR");
-    tooltip.textContent = label;
+    const hint = "Push the branch before opening the PR.";
+    createBtn.setAttribute("aria-label", label ? `Create PR to ${label}. ${hint}` : `Create PR. ${hint}`);
+    tooltip.textContent = label ? `${label}\n${hint}` : hint;
     return repo;
   };
 
@@ -379,9 +390,15 @@ export function renderInlineControls(branchName, id, savedAt) {
     });
   });
 
-  const regenerateBtn = createIconButton("regenerate-branch-name-btn", "ms-Icon--Refresh", "Regenerate branch name", () => {
+  const checkoutBtn = createIconButton("copy-checkout-btn", "ms-Icon--BranchCommit", "Copy git checkout command", () => {
+    navigator.clipboard.writeText(checkoutCommand(branchName)).then(() => {
+      flashIcon(checkoutBtn, "ms-Icon--BranchCommit");
+    });
+  });
+
+  const regenerateBtn = createIconButton("regenerate-branch-name-btn", "ms-Icon--Refresh", "Regenerate branch name", async () => {
     const info = extractTaskInfoFromDOM();
-    const newBranch = createBranchName(info);
+    const newBranch = await createBranchName(info);
     storeBranchName(id, newBranch);
     container.remove();
     injectMain(newBranch, id, new Date().toISOString());
@@ -402,6 +419,7 @@ export function renderInlineControls(branchName, id, savedAt) {
 
   container.appendChild(code);
   container.appendChild(copyBtn);
+  container.appendChild(checkoutBtn);
   container.appendChild(regenerateBtn);
   container.appendChild(deleteBtn);
   container.appendChild(savedAtSpan);
@@ -421,9 +439,9 @@ export function injectGenerateButton(id) {
   btn.style.cssText = "margin-left: 10px; padding: 0px 6px; font-size: 12px;";
   btn.innerText = "Generate Branch Name";
 
-  btn.onclick = () => {
+  btn.onclick = async () => {
     const info = extractTaskInfoFromDOM();
-    const branchName = createBranchName(info);
+    const branchName = await createBranchName(info);
     const savedAt = new Date().toISOString();
     storeBranchName(id, branchName);
     injectMain(branchName, id, savedAt);
@@ -438,17 +456,17 @@ export function injectGenerateButton(id) {
   linkEl.parentElement.appendChild(btn);
 }
 
-export function setCopyBtnAsCheck(time = 1500) {
-  const copyBtn = document.querySelector("#copy-branch-name-btn");
-  if (!copyBtn) return;
-  
-  const icon = copyBtn.querySelector(".ms-Icon--Copy");
+function flashIcon(button, iconClass, time = 1500) {
+  const icon = button?.querySelector(`.${iconClass}`);
   if (!icon) return;
-  
-  icon.classList.replace("ms-Icon--Copy", "ms-Icon--CheckMark");
-  
+
+  icon.classList.replace(iconClass, "ms-Icon--CheckMark");
   setTimeout(() => {
-    icon.classList.replace("ms-Icon--CheckMark", "ms-Icon--Copy");
+    icon.classList.replace("ms-Icon--CheckMark", iconClass);
   }, time);
+}
+
+export function setCopyBtnAsCheck(time = 1500) {
+  flashIcon(document.querySelector("#copy-branch-name-btn"), "ms-Icon--Copy", time);
 }
 
