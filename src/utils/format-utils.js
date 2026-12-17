@@ -32,13 +32,21 @@ export function slugify(value, maxLength = SLUG_MAX_LENGTH) {
   return shortened || "untitled-task";
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export function matchWorkItemType(typeText, typePrefixes) {
   const text = (typeText || "").toLowerCase();
   const entries = (typePrefixes || [])
     .filter((entry) => entry?.type)
     .sort((a, b) => b.type.length - a.type.length);
 
-  return entries.find((entry) => text.includes(entry.type.toLowerCase())) || null;
+  return entries.find((entry) => {
+    const type = entry.type.toLowerCase();
+    const pattern = new RegExp(`(^|[^a-z0-9])${escapeRegExp(type)}([^a-z0-9]|$)`);
+    return pattern.test(text);
+  }) || null;
 }
 
 export function fillTemplate(template, values) {

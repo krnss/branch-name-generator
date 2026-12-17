@@ -7,6 +7,7 @@ export const DEFAULT_TYPE_PREFIXES = [
   { type: "feature", prefix: "feat" },
   { type: "product", prefix: "item" },
   { type: "issue", prefix: "issue" },
+  { type: "bug for epic", prefix: "fix" },
   { type: "epic", prefix: "epic" },
   { type: "task", prefix: "task" },
   { type: "bug", prefix: "fix" },
@@ -28,11 +29,18 @@ export function normalizeSettings(stored) {
   const source = stored && typeof stored === "object" ? stored : {};
   const merged = { ...DEFAULT_SETTINGS, ...source };
 
-  merged.typePrefixes = Array.isArray(source.typePrefixes)
+  const storedTypes = Array.isArray(source.typePrefixes)
     ? source.typePrefixes.map((entry) => ({
         type: String(entry?.type || "").trim().toLowerCase(),
         prefix: String(entry?.prefix || "").trim(),
-      }))
+      })).filter((entry) => entry.type && entry.prefix)
+    : [];
+  const seenTypes = new Set(storedTypes.map((entry) => entry.type));
+  const missingTypes = DEFAULT_TYPE_PREFIXES
+    .filter((entry) => !seenTypes.has(entry.type))
+    .map((entry) => ({ ...entry }));
+  merged.typePrefixes = storedTypes.length
+    ? [...storedTypes, ...missingTypes]
     : DEFAULT_TYPE_PREFIXES.map((entry) => ({ ...entry }));
 
   merged.repositories = Array.isArray(source.repositories)

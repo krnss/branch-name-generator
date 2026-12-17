@@ -1,3 +1,4 @@
+import { extractTaskInfoFromDOM, findWorkItemLink } from "./utils/dom-utils.js";
 import { injectMain, injectGenerateButton, removeGeneratorUi } from "./ui-controls.js";
 import { loadBranchName } from "./utils/storage-utils.js";
 import { setupObserver } from "./utils/observer.js";
@@ -10,12 +11,11 @@ export async function runWhenLoaded(retries = 0) {
   }
 
   const titleInput = document.querySelector('input[aria-label="Title field"]');
-  const typeLink = document.querySelector(".work-item-form-header a");
+  const typeLink = findWorkItemLink(document);
 
   if (titleInput && typeLink) {
-    const idMatch = typeLink.textContent.match(/(\d+)/);
-    const id = idMatch ? idMatch[1] : null;
-    if (!id) return;
+    const id = extractTaskInfoFromDOM().id;
+    if (!id || id === "0000") return;
 
     const stored = loadBranchName(id);
     if (stored?.branch && stored?.savedAt) {

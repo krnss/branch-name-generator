@@ -33,9 +33,15 @@ class SettingsPopup {
     this.resetBtn = document.getElementById('resetBtn');
     this.saveBtn = document.getElementById('saveBtn');
     this.status = document.getElementById('status');
+    this.versionLabel = document.getElementById('versionLabel');
   }
 
   loadSettings() {
+    const version = globalThis.chrome?.runtime?.getManifest?.().version;
+    if (this.versionLabel) {
+      this.versionLabel.textContent = version ? `v${version}` : "";
+    }
+
     // Set toggle state
     if (this.settings.enabled) {
       this.enableToggle.classList.add('active');

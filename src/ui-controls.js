@@ -1,4 +1,4 @@
-import { extractTaskInfoFromDOM } from "./utils/dom-utils.js";
+import { extractTaskInfoFromDOM, findWorkItemLink } from "./utils/dom-utils.js";
 import { checkoutCommand, createBranchName, createDefaultCommitMessage, toGitRef } from "./utils/format-utils.js";
 import { loadBranchName, storeBranchName } from "./utils/storage-utils.js";
 import { getSettings, updateSetting } from "./utils/settings-utils.js";
@@ -351,7 +351,7 @@ export function injectMain(branchName, id, savedAt) {
   if (existing) existing.remove();
   removePrOverlays();
 
-  const linkEl = document.querySelector('.work-item-form-header a');
+  const linkEl = findWorkItemLink(document);
   if (!linkEl) return;
 
   const info = extractTaskInfoFromDOM();
@@ -428,7 +428,7 @@ export function renderInlineControls(branchName, id, savedAt) {
 }
 
 export function injectGenerateButton(id) {
-  const linkEl = document.querySelector('.work-item-form-header a');
+  const linkEl = findWorkItemLink(document);
   if (!linkEl) return;
 
   if (document.querySelector("#branch-name-generate")) return;
